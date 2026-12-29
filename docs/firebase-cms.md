@@ -37,7 +37,7 @@ The admin uses:
 
 ## Next.js server-side rendering
 
-The public site now renders through Next.js App Router. Metadata, sitemap, schema, and page/article HTML are generated server-side from Firestore with a 5-minute ISR window.
+The public site now renders through Next.js App Router. Metadata, sitemap, schema, and page/article HTML are generated server-side from Firestore and cached for 30 days. Every save in `/admin` refreshes all public pages at once, and so does a new deployment. After changing Firestore any other way (scripts, console), call the endpoint below or redeploy.
 
 For local and Vercel builds, add server-only env values:
 

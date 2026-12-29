@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { unstable_cache } from 'next/cache'
 import { hiddenCmsPageIds } from './adminNav'
 import { defaultCmsInsights, defaultCmsPages, defaultCmsSiteSettings } from './defaultContent'
 import { getFirebaseAdminDb } from './firebaseAdmin'
@@ -101,6 +102,11 @@ function publishedInsight(post: CmsInsightContent) {
   return post.status === 'published'
 }
 
+// Public pages are cached for 30 days. If Firestore cannot be read, a page still falls back to
+// the default content, but it must not stay that way for 30 days: reading a 5-second cache
+// entry during the render makes Next refresh that page after 5 seconds.
+const retrySoon = unstable_cache(async () => true, ['cms-read-failed'], { revalidate: 5 })
+
 function getDbOrNull() {
   try {
     return getFirebaseAdminDb()
@@ -120,6 +126,7 @@ export async function getServerCmsPage(id: string) {
     const page = normalizePage(snapshot.id, snapshot.data() ?? {})
     return publishedPage(page) ? page : fallback
   } catch {
+    await retrySoon()
     return fallback
   }
 }
@@ -133,6 +140,7 @@ export async function listServerCmsPages() {
     const pages = snapshot.docs.map((doc) => normalizePage(doc.id, doc.data())).filter(publishedPage)
     return pages.length ? pages : defaultCmsPages.filter(publishedPage)
   } catch {
+    await retrySoon()
     return defaultCmsPages.filter(publishedPage)
   }
 }
@@ -148,6 +156,7 @@ export async function getServerCmsInsight(slug: string) {
     const post = normalizeInsight(snapshot.id, snapshot.data() ?? {})
     return publishedInsight(post) ? post : fallback ? fallbackInsight(fallback) : undefined
   } catch {
+    await retrySoon()
     return fallback ? fallbackInsight(fallback) : undefined
   }
 }
@@ -161,6 +170,7 @@ export async function listServerCmsInsights() {
     const posts = snapshot.docs.map((doc) => normalizeInsight(doc.id, doc.data())).filter(publishedInsight)
     return posts.length ? posts : defaultCmsInsights.filter(publishedInsight).map(fallbackInsight)
   } catch {
+    await retrySoon()
     return defaultCmsInsights.filter(publishedInsight).map(fallbackInsight)
   }
 }
@@ -174,6 +184,7 @@ export async function getServerCmsSiteSettings() {
     if (!snapshot.exists) return defaultCmsSiteSettings
     return normalizeSiteSettings(snapshot.data() ?? {})
   } catch {
+    await retrySoon()
     return defaultCmsSiteSettings
   }
 }

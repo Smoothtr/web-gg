@@ -3,7 +3,7 @@ import { getServerCmsSiteSettings } from '../../cms/serverRepository'
 import { Gg99EntityPage } from '../../views/Gg99EntityPage'
 import { createMetadata, JsonLd } from '../seo'
 
-export const revalidate = 5
+export const revalidate = 2592000 // 30 days; saving in /admin refreshes every page at once
 
 const meta: PageMeta = {
   title: 'What is gg99.vn? | The One - GG99',
