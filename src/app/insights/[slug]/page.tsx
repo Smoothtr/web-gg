@@ -3,7 +3,7 @@ import { getServerCmsInsight, listServerCmsInsights } from '../../../cms/serverR
 import { InsightArticleView } from '../../pageViews'
 import { generateInsightMetadata } from '../../routeMetadata'
 
-export const revalidate = 5
+export const revalidate = 2592000 // 30 days; saving in /admin refreshes every page at once
 
 export async function generateStaticParams() {
   const posts = await listServerCmsInsights()

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { FieldValue } from 'firebase-admin/firestore'
+import { revalidatePath } from 'next/cache'
 import { NextResponse, type NextRequest } from 'next/server'
 import { authenticateAdminRequest, type AdminActor } from '../../../../cms/adminAuth'
 import { defaultCmsInsights, defaultCmsPages, defaultCmsSiteSettings } from '../../../../cms/defaultContent'
@@ -180,6 +181,9 @@ export async function POST(request: NextRequest) {
       return requestError(400, 'Unsupported content action.')
     }
 
+    // Public pages are cached for 30 days and share content (header, footer, related posts),
+    // so every successful save refreshes all of them.
+    revalidatePath('/', 'layout')
     return NextResponse.json({ ok: true, requestId }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error(JSON.stringify({ event: 'cms_write_failed', action: body.action, error: error instanceof Error ? error.message : 'unknown' }))
